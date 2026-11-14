@@ -1,6 +1,6 @@
 {
   "adv_list_info": {
-    "version": "2026/10/2 19:40"
+    "version": "2026/11/15 00:45"
   },
   "achievements": [
     {
@@ -9,13 +9,13 @@
       "description": "我想知道你有几个盘？",
       "trigger_description": "打开此电脑！",
       "trigger_type": "window_title",
-      "trigger_value": "此电脑|我的电脑|Computer",
+      "trigger_value": "此电脑|我的电脑|Computer|This PC",
       "icon_base64": "data:image/png;base64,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"
     },
     {
       "id": "Notepad",
-      "title": "要记点啥？",
-      "description": "这个exe真的有点年纪了。",
+      "title": "想记点啥？",
+      "description": "它真是个古老的东西！",
       "trigger_description": "打开notepad.exe",
       "trigger_type": "process_name",
       "trigger_value": "notepad.exe",
@@ -32,9 +32,9 @@
     },
     {
       "id": "Coding",
-      "title": "开发开发",
-      "description": "你都用了什么微软产品开发 C++ ？",
-      "trigger_description": "打开MS Visual Studio 2026 (devenv.exe) 或 VSCode (Code.exe)",
+      "title": "开开发！",
+      "description": "你用的是什么微软的产品开发 C++ ？",
+      "trigger_description": "打开MS Visual Studio (devenv.exe) 或 VSCode (Code.exe)",
       "trigger_type": "process_name",
       "trigger_value": "Code.exe|devenv.exe",
       "icon_base64": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAC/VBMVEUAAAAAbbAjqPIhovEAd7kAitMipfEAgc8AjdQAdrclrvMAh9EAfs4goPEkqvIAhNAlsfMkrPIAb7IAeroAdLYms/Qgn/AAj9YA//8Ae70AcbMAersAaa8AjdkAbK4jqfIAdroAgL8Ak9wVk9gipvITi98kpvYAVaopt/gAcMYAe8wAZqsruvsAAP8AdsoAdrgipPEgofIAgP8AYaUBd7klr/MAbrEAgIAAgKsAcLIAbbAAjdYAdrcAbK0AfMcAhM0AcK4AerslsPIipfEAjdYBbcEAbLAipfEAeroAbbAlrvIAd7sAersAbbAAd7gAhdAAhNAAbrAAd7oAgckAZpkAd7kAcrIAcLIAa64Ad8YAd7kAgdAAdbkAitAipvEAcLgAd7cAc7QAj9Ugnu8Ah9IBa7EAgMwAbK4AeLkAfs0CWJIAa64AbaoAhM8AdbUAhNAAb7Ifl+UkpesAbrAAitYAba8AbrIAhdMAbLUAgc8AeLkAcLEAbrAAcLIAg88AbK8AdbcclOMAfL4Ah9EAltEAd7gjpugAgMwAd7gBbbIAdbYAeLkAktsAeLkAeLkAaq4AbK0Ag9AAkNgAcLEAmeMAfb4AjdYAcrQAeLoho+YAZswAbrEAidgAfcsAfr4TjuIAd7gemegAidMenO8AgMEAY6QAfc8AgNQenO8AbqoAi9EAgMAAb7IlsfQfmuwAfs0AgtEAgM0gnfAgn98krvMlrvMAZKgAh9EAkNUAfcwAhdEAZ6sAkdQotfcAgMkAhdIAnusAeLoAdLkkqvIot/gAc7QAYJ8AjNIAbawAW5kAW5cAqqoAqv8AYaUAS4cjqPIAhtAAYp0RmdkAUIsAe70AldkOg9YAe7wzmcwcouMiqu4kkv8lq/kbkt4EgMEgm+4qgNQqqv8lpegAdrcZlOAlp/UAYL8AhdYAl98AiNUZm90koOkAYKIAfs0pvf0lqfMEUY8AaKkAVZUAec4Ae80PicwZl+4ptvcBYqYKgdYAccYAZaIAjtIQhdoWjc9ZBs7yAAAA/3RSTlMA//////////////////////////////8B////////jf8F//////8D//////8B//bCvAL//bwiAgdj1f3UKv/7EvTeyu//U41S59SfH827sPX0FuEFyhec+Q6J7Rv80RO0Hpfn9ZMTcD71NV0ZeyRYfHs3rcSJwh0KZDJbPEpuNIQ569cKb4HTWnhQpwmBRWW15hjd7D+trIh3BW0NrV7165HORG8xKgnbCwu4tY7SoT/KowjElpGGWkEyKKLKk53/4gvn9o8IGUTviQMDuhHaJjw8Yxtz3I0Fsy0H+y/LaQYGInWk/AgZ/f//I9FRiD5C3BgVu///oOd7CYY//9zLFBQvAAAFOElEQVR4nO3Ud1wTVwAH8HfNRXImEUxCwCMXc2lrKAHRYGWYMCwiiIDs4QAHIiAUBMUtLhTRImpt3dbaocVVrbVatVpXp93TTjuke+/203fv3SVHBhD+bX+ffCDJvd/33rt7FwD+T6e89V7twV1v/P5jL+sfLq09OOiXUaMGH5rem/rRpfc9rFRK/h41OCRkx4Ne199Fda120K23QSDkJy+Fo/c/OlUL61olAhQKxZEnvKh/BOvc2QVAwWWVF8IHUyVaPg5Akf11j4GhSq0YCMGAYvw8S08BWOQjEQGK8sUPiYfNtbXOrqypK4t3MwOlW0BRXiUWKtMKMlMIIrMmCoDIS7YlS5KGh+EjQ5wAHz4KRdwZx5aKX6/XE1xihsNPeUmVlbMXepqBjz1th1kBsMXwwEYI2Epj0mJS2m14CkMl9vQRzwBm/LznBOBKCu6rOKAsE33YloMO3eEZ8Dm01n4JCggMwCXklKK+qvkzdGiSCPh012CFGDjSIABlBA+kTY7Mq8PAtijnGUiufVJa3iFew2EBmM33VXMms7Y5+G10jvM1UF6rBc3jGV97xgn70ZSPOxCYGbUkDb3PjGZdLqJkNABJqxi5jwDcyQP7BIBuL45aGIOBBSa8D/o4IhkYCMCpHUyHAMzjgbx2FTq/iq4r3rdoI/eBViW5An1GQwAUNyYyTjM4lcZ1OKMufmZrCtauWDwAIIdbBge0neSBB75X6eFOgq/jWyueRbdUVbCIXXuZuwuuACxkwGXI5Rn7eeDlZ3QRZnNEhDnieFbFn+GUJijIsCzjxF8bOOAWUQQAZBUl1tdnnAwEFmBp2NDQbNapDIQh1hCU/fiU5XFxE2FkiYl7LnsEAFi0f8V2+C9w++KMs/WJPh2ML8PIZEZmhEwKI+MSEDCF24keAJBXyP1dWzXOFy5GxnRI4QuV+TrsB2zmgJtEEQMAhFks4KXlXJ+PVO6oI+BJZ2BgZ8DEgip7XyrE0UfAEM8AJMAeeRd9dA26BEygzanPtzGQeKJrIIw1geWuE5AGGI0BN566MWLT6yu42+gJMMWzhSxYPE2oy7l7AO8jA7sTjTIq4ZG9LDf8aj9RREDk+fjzW/MAWzUNXnw5PK/MGABPvSk7biKhV6n1+o0z8MCn3QPDG9NLaornArDirLSDMTIyxiiFT4fhzM4Wq4rQaCjSWt0FcCnaSlGac2si4fvPN2cbfWNjY2kdTUSYW0HU/BJKQ1FUbhfAzIvweYFJRb85G1a/oNPBh0ln1hF0NPyiugQBkzFwtb8oGFiYbqBQcifgy/mqwawnaJrWUBoOANX3UBSZPhYDY5wBdoGVxH1q9xo85sVUWoNDrUZfjG0ZRpa8hg9OEvX7HQDgh8YENd+nwq/zl3R6PmrDYABMSCXT8fTAMRHQ9xtQsX6AmiL5hDcKN4XNx32KnxPIainhl3B7X3v6hzZ991UsZe+T4UX2bcFeRAApAGBCcpYL0PfCP78ZHOeHwL2OjRlZhOS7gHNEgF/wzTqaJN0DwLQOAuHdAWZaLQKGiQFguk6SCTO6nYFaFGtyp6GRK90Cfvb4OwFW59FhK3e7LuFYZwD+4uOo1bnzXQaDZNfvTouAUDEgbNVOifrDdQn+7oEWd313aQrmBH9/OzAAJTWrh33w5WMj/YVwAKonvFnY0z7Mt4jwQwBBof46b/owsw6M5GeAgGV753rX54imMcHBwXAJBtjfGeZ1H+adLWOCQ7/QqdTnkrsf7DaWj7ecvvDzsPfv7mUf5vlZv458+5Xe9/+j+RfNnWudEObdRQAAAABJRU5ErkJggg=="
@@ -42,7 +42,7 @@
     {
       "id": "Games",
       "title": "我要玩游戏！",
-      "description": "全球最知名的游戏平台",
+      "description": "打开全球最知名的游戏平台",
       "trigger_description": "打开Steam (steam.exe)！！！",
       "trigger_type": "process_name",
       "trigger_value": "steam.exe",
