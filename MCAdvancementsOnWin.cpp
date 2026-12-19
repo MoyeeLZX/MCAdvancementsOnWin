@@ -49,10 +49,6 @@ std::atomic<bool> g_showingNotification(false);
 std::atomic<int> g_notificationCount(0);
 
 // ===== DPI 适配 =====
-// 程序若不声明 DPI 感知，Windows 会用位图拉伸把整个窗口放大，高分屏上文字就会发虚。
-// 这里在进程启动时开启 Per-Monitor DPI 感知，并为所有硬编码像素值提供按 DPI 缩放的辅助函数。
-// 所有 API 都通过 GetProcAddress 动态解析：Win10/11 走最新接口，Win8.1 与 Wine 走回退路径，
-// 任何一步失败都退化成 96 DPI（即保持原本的像素尺寸），不会崩溃或变形。
 #ifndef WM_DPICHANGED
 #define WM_DPICHANGED 0x02E0
 #endif
@@ -138,7 +134,7 @@ static HFONT CreateUIFont(HWND hWnd, int logicalHeight, int weight, const wchar_
         DEFAULT_QUALITY, DEFAULT_PITCH | FF_DONTCARE, faceName);
 }
 
-// 主界面布局：全部以 96 DPI 的像素值书写，再按当前 DPI 缩放
+// 主界面布局
 struct MainLayout {
     int marginX;
     int listWidth;
@@ -1840,11 +1836,9 @@ void AdvancementManager::ShowAdvancementNotification(const Advancement& adv) {
     wc.cbSize = sizeof(WNDCLASSEX);
     wc.lpfnWndProc = NotificationWndProc;
     wc.hInstance = hInst;
-    // 允许点击唤出主界面时用“手型”光标提示可点击
-    bool notifyClickable = (g_pSettingsManager != nullptr && g_pSettingsManager->IsClickNotifyToShow());
-    wc.hCursor = LoadCursor(nullptr, notifyClickable ? IDC_HAND : IDC_ARROW);
+    wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
     wc.hbrBackground = NULL;
-    wc.style = CS_HREDRAW | CS_VREDRAW | CS_DBLCLKS;
+    wc.style = CS_HREDRAW | CS_VREDRAW;
     wc.lpszClassName = L"AdvancementNotification";
 
     if (UnregisterClass(L"AdvancementNotification", hInst)) {
@@ -2510,18 +2504,6 @@ LRESULT CALLBACK NotificationWndProc(HWND hWnd, UINT message, WPARAM wParam, LPA
     case WM_ERASEBKGND:
         return 1;
 
-    case WM_LBUTTONUP: {
-        if (g_pSettingsManager && !g_pSettingsManager->IsClickNotifyToShow()) {
-            break;
-        }
-
-        if (g_hMainWnd && IsWindow(g_hMainWnd)) {
-            ShowWindow(g_hMainWnd, SW_RESTORE);
-            SetForegroundWindow(g_hMainWnd);
-        }
-        return 0;
-    }
-
     case WM_CREATE: {
         OutputDebugString(L"WM_CREATE called\n");
 
@@ -2832,14 +2814,6 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
                 if (g_pAdvManager) {
                     g_pAdvManager->UpdateLists();
                 }
-            }
-        }
-        else if (wmId == IDM_SETTINGS_CLICK_NOTIFY) {
-            if (g_pSettingsManager) {
-                bool currentState = g_pSettingsManager->IsClickNotifyToShow();
-                g_pSettingsManager->SetClickNotifyToShow(!currentState);
-                g_pSettingsManager->SaveSettings();
-                g_pSettingsManager->UpdateAllMenuItems(hWnd);
             }
         }
         else if (wmId == IDM_SETTINGS_DARK_MODE) {

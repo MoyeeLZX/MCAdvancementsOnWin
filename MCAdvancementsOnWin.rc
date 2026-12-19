@@ -28,7 +28,6 @@ BEGIN
 MENUITEM "音效(&A)", IDM_SETTINGS_SOUND
 MENUITEM SEPARATOR
 MENUITEM "提示触发方式(&T)", IDM_SETTINGS_SHOW_TRIGGER
-MENUITEM "点击通知唤出主界面(&N)", IDM_SETTINGS_CLICK_NOTIFY
 MENUITEM "深色模式(&D)", IDM_SETTINGS_DARK_MODE
 MENUITEM SEPARATOR
 MENUITEM "更改成就列表更新源(&U)...", IDM_SETTINGS_CHANGE_URL
@@ -134,7 +133,7 @@ BLOCK "StringFileInfo"
 BEGIN
 BLOCK "040904b0"
 BEGIN
-VALUE "CompanyName", "mylzx@2btb.top"
+VALUE "CompanyName", "moyeelzx@outlook.com"
 VALUE "FileDescription", "MC Advancements on Windows"
 VALUE "FileVersion", "beta-2026.12.19"
 VALUE "InternalName", "MCAdvancementsOnWin"
