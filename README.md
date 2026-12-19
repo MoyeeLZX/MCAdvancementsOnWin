@@ -11,6 +11,10 @@
 ## 即将到来。。，可能
 即将加入的功能会在这个文件内列出 --> [./Maybe-Todo.md](https://github.com/MoyeeLZX/MCAdvancementsOnWin/blob/main/Maybe-Todo.md) <--
 
+## Star History
+
+[![Star History Chart](https://api.star-history.com/chart?repos=moyeelzx/mcadvancementsonwin&type=date&legend=top-left)](https://www.star-history.com/?repos=moyeelzx%2Fmcadvancementsonwin&type=date&legend=top-left)
+
 # Others
 + 原网址：https://www.2btb.top/zh/programs/MC_Adv_On_Win ；
 + **用了点AI** ；
