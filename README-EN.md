@@ -11,6 +11,10 @@ When the program is running, it will check the processes and windows' title that
 ## Upcoming... Possibly
 Features planned for future updates will be listed in this file --> [./Maybe-Todo.md](https://github.com/MoyeeLZX/MCAdvancementsOnWin/blob/main/Maybe-Todo.md) <--
 
+## Star History
+
+[![Star History Chart](https://api.star-history.com/chart?repos=moyeelzx/mcadvancementsonwin&type=date&legend=top-left)](https://www.star-history.com/?repos=moyeelzx%2Fmcadvancementsonwin&type=date&legend=top-left)
+
 # Others
 + Original website: https://www.2btb.top/zh/programs/MC_Adv_On_Win;
 + **Uses a bit of AI**;
