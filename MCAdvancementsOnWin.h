@@ -40,17 +40,17 @@ struct Advancement {
     std::wstring triggerDescription;
     std::wstring triggerValue;
     AdvancementTriggerType triggerType;
-    std::wstring iconBase64;  // Base64编码的图标数据
+    std::wstring iconBase64;  // Base64 图标数据
     bool completed = false;
 };
 
-// 通知窗口数据结构体
+// 通知窗口数据
 struct NotificationData {
     Advancement* pAdv;
     Gdiplus::Bitmap* pBitmap;
-    Gdiplus::Bitmap* pIconBitmap;  // Base64解码后的成就图标
-    std::wstring* pFontPath;  // 字体文件路径（可选）
-    HBITMAP hDib = NULL;      // 合成好的 32 位带 Alpha 位图，交给 UpdateLayeredWindow 使用
+    Gdiplus::Bitmap* pIconBitmap;
+    std::wstring* pFontPath;
+    HBITMAP hDib = NULL;      // 带 Alpha 的合成位图
 };
 
 // 设置管理器
@@ -59,7 +59,7 @@ private:
     std::wstring configFilePath;
     bool soundEnabled;
     bool showTriggerInfo;
-    bool darkMode;           // 深色模式（菜单、窗口背景、列表等都换成深色调）
+    bool darkMode;           // 深色模式
     int closeAction;       // CLOSE_ACTION_MIN / CLOSE_ACTION_EXIT
     bool closeNoPrompt;    // 关闭时是否不再询问
     std::wstring updateUrl;  // 成就列表更新源
@@ -172,7 +172,7 @@ private:
     HWND hMainWnd;
     HWND hListCompleted;
     HWND hListUncompleted;
-    std::wstring version;  //版本信息
+    std::wstring version;
 
     std::thread monitorThread;
     std::atomic<bool> monitoring;
@@ -189,13 +189,14 @@ public:
     ~AdvancementManager();
 
     void Initialize();
+    bool ReloadAdvancements();
     void TriggerAdvancement(const std::wstring& id);
     void ShowAdvancementNotification(const Advancement& adv);
     void UpdateLists();
     void StartMonitoring();
     void StopMonitoring();
     void CheckAndTriggerAdvancements();
-    const std::wstring& GetVersion() const { return version; }  // 获取版本信息
+    const std::wstring& GetVersion() const { return version; }
 
     static void PlaySoundAsync(const std::wstring& soundPath);
 };

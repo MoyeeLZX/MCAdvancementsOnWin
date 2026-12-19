@@ -257,8 +257,7 @@ static void ReleaseDarkBrushes() {
     if (g_hDarkMenuPopupBrush) { DeleteObject(g_hDarkMenuPopupBrush); g_hDarkMenuPopupBrush = NULL; }
 }
 
-// 在进程启动时调用一次（必须在创建任何窗口之前）：
-// 告诉系统"本进程允许使用深色模式"，这样后续 AllowDarkModeForWindow 才能生效。
+// 必须在创建窗口前调用：允许本进程使用深色模式。
 static void EnableDarkModeInfrastructure() {
     HMODULE hUx = LoadLibraryW(L"uxtheme.dll");
     if (!hUx) {
@@ -285,14 +284,13 @@ static void EnableDarkModeInfrastructure() {
     if (pRefresh) pRefresh();
 }
 
-// 逐窗口启用/关闭深色标题栏与菜单主题（Win10 1903+ / Win11）。
+// 启用/关闭窗口的深色标题栏与菜单主题。
 static void ApplyDarkWindowFrame(HWND hWnd, bool enable) {
     BOOL useDark = enable ? TRUE : FALSE;
 
     HMODULE hUx = GetModuleHandleW(L"uxtheme.dll");
     if (hUx) {
-        // 135=SetPreferredAppMode：ForceDark(2) / ForceLight(3)
-        // AllowDark(1) 只是"允许"，菜单栏不会变；必须 Force 才能强制系统菜单走深色
+        // 135=SetPreferredAppMode：2=ForceDark, 3=ForceLight（AllowDark 不会让菜单变深色）
         typedef BOOL(WINAPI* PFN_SetPreferredAppMode)(int);
         typedef BOOL(WINAPI* PFN_AllowDarkModeForWindow)(HWND, BOOL);
         typedef void(WINAPI* PFN_FlushMenuThemes)(void);
@@ -314,19 +312,18 @@ static void ApplyDarkWindowFrame(HWND hWnd, bool enable) {
         if (pFlush) pFlush();
     }
 
-    // 标题栏/边框
     HMODULE hDwm = LoadLibraryW(L"dwmapi.dll");
     if (hDwm) {
         typedef HRESULT(WINAPI* PFN_DwmSetWindowAttribute)(HWND, DWORD, LPCVOID, DWORD);
         PFN_DwmSetWindowAttribute pSetAttr = (PFN_DwmSetWindowAttribute)GetProcAddress(hDwm, "DwmSetWindowAttribute");
         if (pSetAttr) {
-            // DWMWA_USE_IMMERSIVE_DARK_MODE：Win10 1809 用 19，1903+ / Win11 用 20；两个都试
+            // DWMWA_USE_IMMERSIVE_DARK_MODE：19 (1809) / 20 (1903+)
             HRESULT hr = pSetAttr(hWnd, 20, &useDark, sizeof(useDark));
             if (FAILED(hr)) pSetAttr(hWnd, 19, &useDark, sizeof(useDark));
         }
     }
 
-    // 强制菜单栏重画，让主题立即生效
+    // 立即重绘菜单栏
     if (hWnd) DrawMenuBar(hWnd);
 }
 
@@ -418,7 +415,7 @@ static void FreeMenuItemDrawInfo(HMENU hMenu) {
     }
 }
 
-// 逐项设置/清除 MFT_OWNERDRAW
+// 递归设置/清除 MFT_OWNERDRAW
 static void SetMenuItemOwnerDrawType(HMENU hMenu, bool enable) {
     if (!hMenu) return;
     int count = GetMenuItemCount(hMenu);
@@ -688,7 +685,7 @@ struct MessageDialogData {
     UINT type;
 };
 
-// 对话框（关于 / 关闭确认 / 消息框）的深色处理：背景 + 静态文字 + 单选/复选
+// 对话框深色处理：背景、文字、单选/复选
 static bool HandleDialogDarkColor(HWND hDlg, UINT message, WPARAM wParam, INT_PTR* pResult) {
     if (!IsDarkModeEnabled()) return false;
 
@@ -726,7 +723,7 @@ static HICON LoadSizedIcon(LPCWSTR iconRes, int size) {
     return (HICON)LoadImage(NULL, iconRes, IMAGE_ICON, size, size, LR_DEFAULTCOLOR);
 }
 
-// 对话框标题栏默认用的是系统通用图标，和主窗口不一致，这里统一设成程序图标
+// 统一对话框标题栏图标为程序图标
 static void SetDialogAppIcon(HWND hDlg) {
     HICON hBig = (HICON)LoadImage(hInst, MAKEINTRESOURCE(IDI_MCADVANCEMENTSONWIN), IMAGE_ICON,
         GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON), LR_DEFAULTCOLOR | LR_SHARED);
@@ -764,14 +761,13 @@ INT_PTR CALLBACK MessageDialogProc(HWND hDlg, UINT message, WPARAM wParam, LPARA
         HWND hIcon = GetDlgItem(hDlg, IDC_MSG_ICON);
         SetWindowText(hText, data->text.c_str());
 
-        // 按钮文字在运行时设置，资源文件里保持纯 ASCII，避免中文编码问题
+        // 按钮文字运行时设置，避免资源文件编码问题
         SetDlgItemText(hDlg, IDOK, L"确定");
         SetDlgItemText(hDlg, IDCANCEL, L"取消");
         SetDlgItemText(hDlg, IDYES, L"是");
         SetDlgItemText(hDlg, IDNO, L"否");
 
-        // 图标（MB_ICONERROR / MB_ICONWARNING / MB_ICONQUESTION / MB_ICONINFORMATION）
-        // IDI_* 就是 Windows 自己那套消息图标（ Vista 起的扁平样式，Win10/11 沿用）
+        // 系统消息图标
         int dpi = GetDpiForWindowSafe(hDlg);
         int iconSize = ScaleDpi(32, dpi);
 
@@ -797,10 +793,9 @@ INT_PTR CALLBACK MessageDialogProc(HWND hDlg, UINT message, WPARAM wParam, LPARA
             ShowWindow(hIcon, SW_HIDE);
         }
 
-        // 标题栏图标也用程序图标
         SetDialogAppIcon(hDlg);
 
-        // 量出文字需要多大（限宽按 DPI 缩放，超长自动换行）
+        // 计算文字所需尺寸（限宽自动换行）
         HDC hdc = GetDC(hDlg);
         HFONT hFont = (HFONT)SendMessage(hText, WM_GETFONT, 0, 0);
         HFONT hOld = hFont ? (HFONT)SelectObject(hdc, hFont) : NULL;
@@ -829,7 +824,7 @@ INT_PTR CALLBACK MessageDialogProc(HWND hDlg, UINT message, WPARAM wParam, LPARA
         if (clientW > ScaleDpi(560, dpi)) clientW = ScaleDpi(560, dpi);
         int clientH = margin + textH + ScaleDpi(18, dpi) + btnH + margin;
 
-        // 用当前窗口的边框厚度换算外框尺寸，避免 AdjustWindowRect 在高 DPI 下的偏差
+        // 用实际边框厚度换算外框，避免高 DPI 偏差
         RECT rcWin, rcClient;
         GetWindowRect(hDlg, &rcWin);
         GetClientRect(hDlg, &rcClient);
@@ -989,7 +984,7 @@ void ShowTrayMenu(HWND hWnd) {
             g_pSettingsManager->IsSoundEnabled() ? MF_CHECKED : MF_UNCHECKED);
     }
 
-    // 深色模式：给这个临时菜单也设上自绘
+    // 临时菜单同样应用深色自绘
     if (IsDarkModeEnabled()) {
         EnsureDarkBrushes();
         FillMenuItemDrawInfo(hMenu, 0);
@@ -1012,7 +1007,7 @@ void ShowTrayMenu(HWND hWnd) {
     bShowing = false;
 }
 
-// 显示/隐藏主窗口：可见且未最小化时隐藏，否则恢复并置前
+// 可见且未最小化则隐藏，否则恢复并置前
 static void ToggleMainWindow(HWND hWnd) {
     if (IsWindowVisible(hWnd) && !IsIconic(hWnd)) {
         ShowWindow(hWnd, SW_HIDE);
@@ -1667,7 +1662,9 @@ void AdvancementManager::TriggerAdvancement(const std::wstring& id) {
             adv.completed = true;
             completedAdvancements[id] = true;
             SaveAdvancements();
-            UpdateLists();
+            if (hMainWnd) {
+                PostMessage(hMainWnd, WM_USER + 106, 0, 0);
+            }
 
             AddAchievementToQueue(adv);
             OutputDebugString(L"成就触发: ");
@@ -1927,7 +1924,7 @@ void AdvancementManager::ShowAdvancementNotification(const Advancement& adv) {
 
     SetWindowLongPtr(hNotifWnd, GWLP_USERDATA, (LONG_PTR)pData);
 
-    // 合成一次带 Alpha 的内容并贴到分层窗口上。之后滑入/滑出只移动窗口，位图不需要重画
+    // 合成带 Alpha 的位图；滑入/滑出只需移动窗口
     pData->hDib = ComposeNotification(pData, windowWidth, windowHeight, nm.dpi);
     UpdateNotificationLayer(hNotifWnd);
 
@@ -2000,6 +1997,25 @@ void AdvancementManager::Initialize() {
 
     UpdateLists();
     StartMonitoring();
+}
+
+bool AdvancementManager::ReloadAdvancements() {
+    StopMonitoring();
+
+    std::vector<Advancement> oldAdvancements = std::move(advancements);
+    std::wstring oldVersion = version;
+
+    if (!LoadAdvancementsFromJSON()) {
+        advancements = std::move(oldAdvancements);
+        version = std::move(oldVersion);
+        StartMonitoring();
+        return false;
+    }
+
+    LoadAdvancements();
+    UpdateLists();
+    StartMonitoring();
+    return true;
 }
 
 void AdvancementManager::CheckAndTriggerAdvancements() {
@@ -2399,8 +2415,7 @@ bool DownloadAdvancementJson(HWND hWnd) {
         CloseInetHandle(g_hInternet);
         DeleteFile(tempPath.c_str());
 
-        // 取消时关闭句柄会让 InternetOpen/InternetOpenUrl 直接失败，
-        // 这里必须先判取消，否则会被误报成“无法连接到服务器”
+        // 取消会关闭句柄导致下载失败，必须先判断取消状态
         if (g_bDownloadCanceled) {
             std::wstring* pMessage = new std::wstring(L"下载已被取消");
             PostMessage(hWnd, WM_USER + 104, 0, (LPARAM)pMessage);
@@ -2620,8 +2635,7 @@ LRESULT CALLBACK NotificationWndProc(HWND hWnd, UINT message, WPARAM wParam, LPA
         break;
 
     case WM_PAINT: {
-        // 内容一律由 UpdateLayeredWindow 提供。这里不能再自绘，
-        // 否则不透明的自绘会把 adv_back.png 四个角的透明像素覆盖掉
+        // 内容由 UpdateLayeredWindow 提供；自绘会覆盖四角透明像素
         PAINTSTRUCT ps;
         BeginPaint(hWnd, &ps);
         EndPaint(hWnd, &ps);
@@ -2763,7 +2777,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
     }
 
     case WM_DPICHANGED: {
-        // 跨显示器拖动或系统缩放变更时触发；lParam 给出系统建议的新窗口矩形（物理像素）
+        // 跨显示器或缩放变化时按系统建议矩形调整
         if (lParam) {
             RECT* pSuggested = (RECT*)lParam;
             SetWindowPos(hWnd, NULL, pSuggested->left, pSuggested->top,
@@ -2827,7 +2841,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
                 ApplyDarkWindowFrame(hWnd, dark);
                 ApplyDarkMenus(dark);
 
-                // 连子窗口一起重画，列表才能立刻换上新配色
+                // 连同子窗口重绘以立即应用配色
                 RedrawWindow(hWnd, NULL, NULL, RDW_ERASE | RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_FRAME);
             }
         }
@@ -2927,8 +2941,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
     }
 
     case WM_SIZE:
-        // 最小化（SIZE_MINIMIZED）交给系统处理：窗口照常缩到任务栏，不隐藏、不重排布局。
-        // “隐藏窗口”是另一条独立路径，只在关闭窗口选择“滚到后台去！”或托盘/菜单里触发（SW_HIDE，任务栏按钮消失）
+        // 最小化交给系统处理；隐藏窗口仅通过“滚到后台去！”或托盘触发
         if (wParam == SIZE_MINIMIZED) {
             break;
         }
@@ -2973,14 +2986,14 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
                     DeleteFile(backupPath.c_str());
                 }
 
-                std::wstring successMessage = L"成就列表更新成功！\n\n";
-                successMessage += L"新版本: " + downloadedVersion + L"\n\n";
-                successMessage += L"需要重启程序以加载新的成就列表。\n是否立即重启？";
-
-                int restartResult = ShowMessageDialog(hWnd, successMessage.c_str(), L"更新成功", MB_YESNO | MB_ICONINFORMATION | MB_APPLMODAL);
-
-                if (restartResult == IDYES) {
-                    RestartApplication();
+                if (g_pAdvManager && g_pAdvManager->ReloadAdvancements()) {
+                    InvalidateRect(hWnd, NULL, TRUE);
+                    std::wstring successMessage = L"成就列表更新成功并已重新加载！\n\n";
+                    successMessage += L"新版本: " + downloadedVersion;
+                    ShowMessageDialog(hWnd, successMessage.c_str(), L"更新成功", MB_ICONINFORMATION | MB_OK);
+                }
+                else {
+                    ShowMessageDialog(hWnd, L"成就列表已更新，但重新加载失败。", L"错误", MB_ICONERROR | MB_OK);
                 }
             }
             else {
@@ -3033,7 +3046,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
     }
 
     case WM_USER + 104: {
-        // 用户主动取消：窗口已经关掉了，不再弹提示，只做收尾（回收消息、复位状态、回收线程）
+        // 用户取消：窗口已关闭，只做收尾
         std::wstring* pMessage = (std::wstring*)lParam;
         delete pMessage;
 
@@ -3052,6 +3065,13 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
         break;
     }
 
+    case WM_USER + 106: {
+        if (g_pAdvManager) {
+            g_pAdvManager->UpdateLists();
+        }
+        break;
+    }
+
     case WM_PAINT: {
         PAINTSTRUCT ps;
         HDC hdc = BeginPaint(hWnd, &ps);
@@ -3066,7 +3086,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
         RECT rc;
         GetClientRect(hWnd, &rc);
 
-        // 不透明背景模式下文字会把底色刷成默认的白色块，所以必须透明
+        // 透明文字，避免覆盖背景色块
         SetBkMode(hdc, TRANSPARENT);
         SetTextColor(hdc, dark ? DARK_COLOR_TEXT : GetSysColor(COLOR_WINDOWTEXT));
 
@@ -3190,11 +3210,10 @@ int APIENTRY wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
     UNREFERENCED_PARAMETER(hPrevInstance);
     UNREFERENCED_PARAMETER(lpCmdLine);
 
-    // 必须在创建任何窗口/HDC 之前调用，否则 DPI 感知设置不生效
+    // 必须在创建窗口/HDC 前调用
     EnableDpiAwareness();
 
-    // 同样必须在创建任何窗口之前：告诉系统本进程允许深色模式，
-    // 这样后续 AllowDarkModeForWindow 才能让标题栏/菜单走深色主题
+    // 必须在创建窗口前调用：允许本进程使用深色模式
     EnableDarkModeInfrastructure();
 
     GdiplusStartupInput gdiplusStartupInput;
@@ -3315,8 +3334,7 @@ INT_PTR CALLBACK about(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam)
 }
 
 // ===== 更改成就列表更新源 =====
-// 输入框预填当前更新源；「恢复默认值」等价于用默认链接执行一次「确定并更新」，
-// 两者都把链接写入 setting.config 并关闭对话框，由 WndProc 统一触发下载。
+// 写入 setting.config 后关闭对话框，由 WndProc 触发下载；“恢复默认值”使用内置默认链接
 INT_PTR CALLBACK ChangeUrlDialogProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam)
 {
     UNREFERENCED_PARAMETER(lParam);
@@ -3325,8 +3343,7 @@ INT_PTR CALLBACK ChangeUrlDialogProc(HWND hDlg, UINT message, WPARAM wParam, LPA
     if (HandleDialogDarkColor(hDlg, message, wParam, &darkResult)) {
         return darkResult;
     }
-    // 可编辑输入框在深色模式下走 WM_CTLCOLOREDIT（只读的才走 WM_CTLCOLORSTATIC），
-    // HandleDialogDarkColor 不处理它，不补这段的话输入框会是白底黑字。
+    // 可编辑框走 WM_CTLCOLOREDIT，需单独处理深色配色
     if (message == WM_CTLCOLOREDIT && IsDarkModeEnabled()) {
         HDC hdc = (HDC)wParam;
         SetTextColor(hdc, DARK_COLOR_TEXT);
@@ -3352,7 +3369,6 @@ INT_PTR CALLBACK ChangeUrlDialogProc(HWND hDlg, UINT message, WPARAM wParam, LPA
             ? g_pSettingsManager->GetUpdateUrl() : DEFAULT_ADV_UPDATE_URL;
         SetWindowText(hEdit, currentUrl.c_str());
 
-        // 居中于主窗口
         if (g_hMainWnd && IsWindow(g_hMainWnd)) {
             RECT rcOwner, rcDlg;
             if (GetWindowRect(g_hMainWnd, &rcOwner) && GetWindowRect(hDlg, &rcDlg)) {
@@ -3374,7 +3390,7 @@ INT_PTR CALLBACK ChangeUrlDialogProc(HWND hDlg, UINT message, WPARAM wParam, LPA
             return (INT_PTR)TRUE;
         }
         else if (id == IDC_URL_RESET) {
-            // 用内置默认链接保存并关闭，由 WndProc 触发下载（不下载的话无法单独生效）
+            // 用默认链接保存并关闭，由 WndProc 触发下载
             if (g_pSettingsManager) {
                 g_pSettingsManager->SetUpdateUrl(DEFAULT_ADV_UPDATE_URL);
                 g_pSettingsManager->SaveSettings();
