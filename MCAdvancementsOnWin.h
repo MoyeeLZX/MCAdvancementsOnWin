@@ -18,6 +18,10 @@
 
 #define WM_ADVANCEMENT_TRIGGERED (WM_USER + 100)
 
+// 成就列表默认更新源
+constexpr const wchar_t* DEFAULT_ADV_UPDATE_URL =
+    L"https://raw.githubusercontent.com/MoyeeLZX/MCAdvancementsOnWin/refs/heads/main/repo/adv.json";
+
 // 关闭窗口时的默认动作
 #define CLOSE_ACTION_MIN   0   // 最小化到托盘（后台运行）
 #define CLOSE_ACTION_EXIT  1   // 退出程序
@@ -59,11 +63,13 @@ private:
     bool darkMode;           // 深色模式（菜单、窗口背景、列表等都换成深色调）
     int closeAction;       // CLOSE_ACTION_MIN / CLOSE_ACTION_EXIT
     bool closeNoPrompt;    // 关闭时是否不再询问
+    std::wstring updateUrl;  // 成就列表更新源
 
 public:
     SettingsManager() : soundEnabled(true), showTriggerInfo(false),
         clickNotifyToShow(true), darkMode(false),
-        closeAction(CLOSE_ACTION_EXIT), closeNoPrompt(false) {
+        closeAction(CLOSE_ACTION_EXIT), closeNoPrompt(false),
+        updateUrl(DEFAULT_ADV_UPDATE_URL) {
         WCHAR exePath[MAX_PATH];
         GetModuleFileName(NULL, exePath, MAX_PATH);
         std::wstring exeDir = std::wstring(exePath).substr(0, std::wstring(exePath).find_last_of(L"\\/"));
@@ -77,6 +83,7 @@ public:
         darkMode = false;
         closeAction = CLOSE_ACTION_EXIT;
         closeNoPrompt = false;
+        updateUrl = DEFAULT_ADV_UPDATE_URL;
 
         std::wifstream file(configFilePath);
         if (file.is_open()) {
@@ -105,6 +112,9 @@ public:
                     else if (key == L"close_no_prompt") {
                         closeNoPrompt = (value == L"1" || value == L"true");
                     }
+                    else if (key == L"update_url" && !value.empty()) {
+                        updateUrl = value;
+                    }
                 }
             }
             file.close();
@@ -120,6 +130,7 @@ public:
             file << L"dark_mode=" << (darkMode ? L"1" : L"0") << std::endl;
             file << L"close_action=" << (closeAction == CLOSE_ACTION_EXIT ? L"1" : L"0") << std::endl;
             file << L"close_no_prompt=" << (closeNoPrompt ? L"1" : L"0") << std::endl;
+            file << L"update_url=" << updateUrl << std::endl;
             file.close();
         }
     }
@@ -140,6 +151,9 @@ public:
     void SetCloseAction(int action) { closeAction = action; }
     bool IsCloseNoPrompt() const { return closeNoPrompt; }
     void SetCloseNoPrompt(bool noPrompt) { closeNoPrompt = noPrompt; }
+
+    const std::wstring& GetUpdateUrl() const { return updateUrl; }
+    void SetUpdateUrl(const std::wstring& url) { updateUrl = url; }
 
     void UpdateSoundMenuItem(HWND hWnd, HMENU hMenu) {
         if (hMenu) {

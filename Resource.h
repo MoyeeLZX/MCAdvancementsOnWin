@@ -17,6 +17,7 @@
 #define IDM_SETTINGS_RELOAD       204
 #define IDM_SETTINGS_CLICK_NOTIFY 205
 #define IDM_SETTINGS_DARK_MODE    206
+#define IDM_SETTINGS_CHANGE_URL   207
 #define ID_LIST_COMPLETED       300
 #define ID_LIST_UNCOMPLETED     301
 #define IDC_ABOUT_LINK          302
@@ -41,6 +42,11 @@
 #define IDD_MESSAGE             40020
 #define IDC_MSG_ICON            40021
 #define IDC_MSG_TEXT            40022
+
+// 更改成就列表更新源对话框
+#define IDD_CHANGE_URL          40030
+#define IDC_URL_EDIT            40031
+#define IDC_URL_RESET           40032
 #define TIMER_CHECK_WINDOWS     1
 #define TIMER_NOTIFICATION_AUTO_CLOSE  2
 #define ANIMATION_TIMER         3

@@ -66,8 +66,6 @@ static void EnableDpiAwareness() {
     if (hUser32) {
         PFN_SetProcessDpiAwarenessContext pSetContext =
             (PFN_SetProcessDpiAwarenessContext)GetProcAddress(hUser32, "SetProcessDpiAwarenessContext");
-        // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 即 ((DPI_AWARENESS_CONTEXT)-4)
-        // 不用 SDK 宏，避免在旧 SDK / Wine 头文件下编译不过
         if (pSetContext && pSetContext((INT_PTR)-4)) {
             return;   // Win10 1703 及以上
         }
@@ -79,13 +77,13 @@ static void EnableDpiAwareness() {
             (PFN_SetProcessDpiAwareness)GetProcAddress(hShcore, "SetProcessDpiAwareness");
         // PROCESS_PER_MONITOR_DPI_AWARE == 2
         if (pSetAwareness && SUCCEEDED(pSetAwareness(2))) {
-            return;   // Win8.1 及以上
+            return;
         }
     }
 
     if (hUser32) {
         PFN_SetProcessDPIAware pSetAware = (PFN_SetProcessDPIAware)GetProcAddress(hUser32, "SetProcessDPIAware");
-        if (pSetAware) pSetAware();   // Vista 起的系统级感知，Wine 也支持
+        if (pSetAware) pSetAware();  
     }
 }
 
@@ -119,7 +117,7 @@ static int GetDpiForWindowSafe(HWND hWnd) {
     }
 
     if (dpi <= 0) {
-        HDC hdc = GetDC(NULL);   // 兜底：系统 DPI，Win7 / Wine 上也能拿到合理值
+        HDC hdc = GetDC(NULL);
         if (hdc) {
             dpi = GetDeviceCaps(hdc, LOGPIXELSY);
             ReleaseDC(NULL, hdc);
@@ -161,9 +159,9 @@ static MainLayout CalcMainLayout(HWND hWnd) {
     L.listWidth = rc.right - L.marginX * 2;
     if (L.listWidth < 0) L.listWidth = 0;
     L.list1Top = ScaleDpi(56, dpi);
-    L.listHeight = (rc.bottom - ScaleDpi(130, dpi)) / 2;   // 等价于原来的 (rc.bottom - 110) / 2 - 10
+    L.listHeight = (rc.bottom - ScaleDpi(130, dpi)) / 2;
     if (L.listHeight < ScaleDpi(20, dpi)) L.listHeight = ScaleDpi(20, dpi);
-    L.list2Top = ScaleDpi(90, dpi) + L.listHeight;         // 等价于原来的 72 + listHeight + 18
+    L.list2Top = ScaleDpi(90, dpi) + L.listHeight;
     L.labelRight = ScaleDpi(360, dpi);
     L.versionBand = ScaleDpi(28, dpi);
     return L;
@@ -194,7 +192,7 @@ static void LayoutLists(HWND hWnd) {
     MoveWindow(hList2, L.marginX, L.list2Top, L.listWidth, L.listHeight, TRUE);
 }
 
-// 成就通知所在显示器的矩形与 DPI（物理像素）。有了它，通知在多显示器/高 DPI 下位置和大小才正确。
+// 成就通知所在显示器的矩形与 DPI（物理像素）
 struct NotifyMetrics {
     int dpi;
     int left;
@@ -232,9 +230,6 @@ static NotifyMetrics CalcNotifyMetrics() {
     return m;
 }
 
-// ===== 深色模式 =====
-// 配色：窗口/对话框底 #0A0A0A，列表（表格）底 #262626，正文白，次要信息灰
-// 菜单单独用一组贴合 Windows 10/11 系统深色菜单的配色
 #define DARK_COLOR_BG        RGB(0x0A, 0x0A, 0x0A)
 #define DARK_COLOR_SURFACE   RGB(0x26, 0x26, 0x26)
 #define DARK_COLOR_TEXT      RGB(0xFF, 0xFF, 0xFF)
@@ -339,10 +334,6 @@ static void ApplyDarkWindowFrame(HWND hWnd, bool enable) {
     if (hWnd) DrawMenuBar(hWnd);
 }
 
-// ===== 深色模式：菜单自绘 =====
-// 系统未文档化 API 对菜单栏无效，只能自绘。
-// 关键：用 SystemParametersInfo 取系统菜单字体（Segoe UI 9pt），
-// 保证视觉上和系统菜单一模一样，只是颜色变深。
 
 HFONT g_hMenuFont = NULL;
 
@@ -471,7 +462,6 @@ static void ApplyDarkMenus(bool enable) {
     if (!g_hMainWnd) return;
 
     if (enable) {
-        // 深色：在当前菜单上设自绘
         EnsureDarkBrushes();
         HMENU hMainMenu = GetMenu(g_hMainWnd);
         FillMenuItemDrawInfo(hMainMenu, 0);
@@ -479,8 +469,6 @@ static void ApplyDarkMenus(bool enable) {
         SetMenuDarkBackground(hMainMenu, g_hDarkMenuBarBrush);
     }
     else {
-        // 浅色：直接重新加载菜单资源，彻底清除所有自绘标志和项数据，
-        // 不留任何 MFT_OWNERDRAW / dwItemData / MIM_BACKGROUND 残留
         HMENU hMainMenu = GetMenu(g_hMainWnd);
         FreeMenuItemDrawInfo(hMainMenu);
 
@@ -593,8 +581,6 @@ static bool DrawDarkMenuItem(DRAWITEMSTRUCT* pdis) {
     return true;
 }
 
-// 菜单栏最后一个顶级项右边的留白：MIM_BACKGROUND 对菜单栏不一定生效，
-// 在 WM_NCPAINT 里补画
 static void PaintMenuBarLeftover(HWND hWnd) {
     MENUBARINFO mbi;
     ZeroMemory(&mbi, sizeof(mbi));
@@ -627,8 +613,6 @@ static void PaintMenuBarLeftover(HWND hWnd) {
     ReleaseDC(hWnd, hdc);
 }
 
-// ===== 深色模式：按钮自绘 =====
-// 标准按钮不理 WM_CTLCOLORBTN，只能加 BS_OWNERDRAW 自己画
 static void MakeDarkOwnerDrawButton(HWND hParent, int ctrlId) {
     if (!IsDarkModeEnabled()) return;
     HWND hBtn = GetDlgItem(hParent, ctrlId);
@@ -702,9 +686,6 @@ static bool HandleDarkOwnerDraw(UINT message, WPARAM wParam, LPARAM lParam, INT_
     return false;
 }
 
-// ===== 通用消息对话框（替代 MessageBox）=====
-// 深色/浅色主题下都用这一个窗口，布局和 About 一致，按钮直接放在底部，
-// 没有 MessageBox 那块独立的按钮区；配色随主题变化。
 struct MessageDialogData {
     std::wstring caption;
     std::wstring text;
@@ -715,7 +696,6 @@ struct MessageDialogData {
 static bool HandleDialogDarkColor(HWND hDlg, UINT message, WPARAM wParam, INT_PTR* pResult) {
     if (!IsDarkModeEnabled()) return false;
 
-    // 对话框底部等没有子控件盖住的区域由 WM_ERASEBKGND 负责，不处理就会露白
     if (message == WM_ERASEBKGND) {
         RECT rc;
         GetClientRect(hDlg, &rc);
@@ -734,8 +714,6 @@ static bool HandleDialogDarkColor(HWND hDlg, UINT message, WPARAM wParam, INT_PT
     return true;
 }
 
-// 按"实际显示的像素大小"加载图标：先试 LoadIconWithScaleDown（Vista+，会挑最合适的尺寸再缩放），
-// 不行再用 LoadImage 取同尺寸。这样才能和 Windows 10/11 自己显示的一样清晰，不会先取 32 再被拉伸发虚
 static HICON LoadSizedIcon(LPCWSTR iconRes, int size) {
     HICON hIcon = NULL;
 
@@ -937,7 +915,6 @@ INT_PTR CALLBACK MessageDialogProc(HWND hDlg, UINT message, WPARAM wParam, LPARA
     return (INT_PTR)FALSE;
 }
 
-// 两种主题下都用它代替 MessageBox，返回值与 MessageBox 一致（IDOK/IDYES/IDNO/IDCANCEL）
 static int ShowMessageDialog(HWND hOwner, const std::wstring& text, const std::wstring& caption, UINT type) {
     EnsureDarkBrushes();
 
@@ -1016,7 +993,7 @@ void ShowTrayMenu(HWND hWnd) {
             g_pSettingsManager->IsSoundEnabled() ? MF_CHECKED : MF_UNCHECKED);
     }
 
-    // 深色模式：给这个临时菜单也设上自绘（用 Win11 弹出菜单配色）
+    // 深色模式：给这个临时菜单也设上自绘
     if (IsDarkModeEnabled()) {
         EnsureDarkBrushes();
         FillMenuItemDrawInfo(hMenu, 0);
@@ -1057,6 +1034,7 @@ LRESULT CALLBACK NotificationWndProc(HWND, UINT, WPARAM, LPARAM);
 LRESULT CALLBACK DownloadWndProc(HWND, UINT, WPARAM, LPARAM);
 INT_PTR CALLBACK about(HWND, UINT, WPARAM, LPARAM);
 INT_PTR CALLBACK CloseConfirmProc(HWND, UINT, WPARAM, LPARAM);
+INT_PTR CALLBACK ChangeUrlDialogProc(HWND, UINT, WPARAM, LPARAM);
 void RestartApplication();
 
 bool DownloadAdvancementJson(HWND hWnd);
@@ -1418,8 +1396,6 @@ bool IsJSONFileValid(const std::wstring& filePath) {
         content.find("\"title\"") != std::string::npos);
 }
 
-// 安全地关闭 WinINet 句柄：用原子交换保证只有一个线程真正执行关闭，
-// 这样 UI 线程可以关掉句柄来打断工作线程里阻塞的 InternetReadFile
 static void CloseInetHandle(HINTERNET& handle) {
     HINTERNET h = (HINTERNET)InterlockedExchangePointer((PVOID*)&handle, NULL);
     if (h) {
@@ -1431,8 +1407,6 @@ void CancelDownload() {
     if (g_bDownloading) {
         g_bDownloadCanceled = true;
 
-        // 不要在这里等待工作线程：g_bDownloading 由主线程的 WM_USER+104 清除，
-        // 在消息处理里忙等会把它自己卡死，只能等到超时才关窗
         CloseInetHandle(g_hUrl);
         CloseInetHandle(g_hInternet);
 
@@ -1708,14 +1682,6 @@ void AdvancementManager::TriggerAdvancement(const std::wstring& id) {
     }
 }
 
-// ===== 成就通知：带 per-pixel alpha 的合成 =====
-// 以前用 SetLayeredWindowAttributes(LWA_ALPHA)：整窗统一 90% 不透明，
-// adv_back.png 四个角的透明像素也被一起涂成不透明，圆角等于白做。
-// 改成自己合成一张 32 位 ARGB 位图再用 UpdateLayeredWindow 贴上去后，
-// 每个像素保留自己的 Alpha，角上 alpha=0 的地方就真的透明了。
-
-// GDI 的 CreateFont 传的是"字符单元格高度"，GDI+ 的 Font 传的是 em 高度，
-// 二者差一个 (ascent+descent)/em，不换算的话换成 GDI+ 后字会明显变大
 static Gdiplus::REAL EmSizeFromCellHeight(const Gdiplus::FontFamily& family, int style, int cellHeight) {
     UINT16 em = family.GetEmHeight(style);
     UINT16 ascent = family.GetCellAscent(style);
@@ -1731,7 +1697,7 @@ static HBITMAP ComposeNotification(NotificationData* pData, int width, int heigh
     ZeroMemory(&bi, sizeof(bi));
     bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
     bi.bmiHeader.biWidth = width;
-    bi.bmiHeader.biHeight = -height;      // 负值=自上而下，与 GDI+ 的行序一致
+    bi.bmiHeader.biHeight = -height;
     bi.bmiHeader.biPlanes = 1;
     bi.bmiHeader.biBitCount = 32;
     bi.bmiHeader.biCompression = BI_RGB;
@@ -1742,13 +1708,11 @@ static HBITMAP ComposeNotification(NotificationData* pData, int width, int heigh
         if (hDib) DeleteObject(hDib);
         return NULL;
     }
-    memset(pBits, 0, (size_t)width * height * 4);   // 起始：全透明
+    memset(pBits, 0, (size_t)width * height * 4);
 
-    // PARGB：告诉 GDI+ 这块内存按"预乘 Alpha"存放，正是 UpdateLayeredWindow 要求的格式
     Gdiplus::Bitmap surface(width, height, width * 4, PixelFormat32bppPARGB, (BYTE*)pBits);
     Gdiplus::Graphics g(&surface);
 
-    // 底图（四个角的透明度来自 PNG 本身）
     if (pData->pBitmap && pData->pBitmap->GetLastStatus() == Gdiplus::Ok) {
         g.SetSmoothingMode(Gdiplus::SmoothingModeNone);
         g.SetInterpolationMode(Gdiplus::InterpolationModeNearestNeighbor);
@@ -1777,7 +1741,7 @@ static HBITMAP ComposeNotification(NotificationData* pData, int width, int heigh
         g.DrawImage(pData->pIconBitmap, iconX, iconY, iconSize, iconSize);
     }
 
-    // 字体：优先 bin\mc_fonts.ttf。GDI+ 私有字体集即可，不再需要 AddFontResourceEx
+    // 字体：优先 bin\mc_fonts.ttf。
     Gdiplus::FontFamily defaultFamily(L"微软雅黑");
     Gdiplus::PrivateFontCollection fontCollection;
     Gdiplus::FontFamily customFamily;
@@ -1812,7 +1776,6 @@ static HBITMAP ComposeNotification(NotificationData* pData, int width, int heigh
     sf.SetAlignment(Gdiplus::StringAlignmentNear);
     sf.SetLineAlignment(Gdiplus::StringAlignmentCenter);   // 对应原来的 DT_VCENTER
 
-    // 透明背景上不能用 ClearType（需要不透明底色），只能用灰度抗锯齿
     g.SetTextRenderingHint(Gdiplus::TextRenderingHintAntiAliasGridFit);
     Gdiplus::SolidBrush goldBrush(Gdiplus::Color(255, 255, 215, 0));
 
@@ -1854,8 +1817,8 @@ static void UpdateNotificationLayer(HWND hWnd) {
     BLENDFUNCTION bf;
     ZeroMemory(&bf, sizeof(bf));
     bf.BlendOp = AC_SRC_OVER;
-    bf.SourceConstantAlpha = 230;    // 原 LWA_ALPHA 那档整窗淡化，现在只负责整体透明度
-    bf.AlphaFormat = AC_SRC_ALPHA;   // 每个像素用自己的 Alpha
+    bf.SourceConstantAlpha = 230;
+    bf.AlphaFormat = AC_SRC_ALPHA;
 
     HDC hdcScreen = GetDC(NULL);
     HDC hdcMem = CreateCompatibleDC(hdcScreen);
@@ -1896,8 +1859,6 @@ void AdvancementManager::ShowAdvancementNotification(const Advancement& adv) {
         OutputDebugString(debugMsg);
     }
 
-    // 用窗口所在显示器的矩形（物理像素）而不是 SM_CXSCREEN，
-    // 这样多显示器不同 DPI 时，通知仍能贴着正确屏幕的右上角
     NotifyMetrics nm = CalcNotifyMetrics();
     int windowHeight = nm.windowHeight;
     int windowWidth = nm.windowWidth;
@@ -2288,6 +2249,8 @@ bool DownloadAdvancementJson(HWND hWnd) {
         BYTE buffer[4096];
         std::string downloadedContent;
         std::wstring downloadedVersion;
+        std::wstring updateUrl = g_pSettingsManager
+            ? g_pSettingsManager->GetUpdateUrl() : DEFAULT_ADV_UPDATE_URL;
 
         WCHAR exePath[MAX_PATH];
         GetModuleFileName(NULL, exePath, MAX_PATH);
@@ -2319,8 +2282,7 @@ bool DownloadAdvancementJson(HWND hWnd) {
         }
 
         UpdateDownloadProgress(30, L"正在连接到服务器...");
-        g_hUrl = InternetOpenUrl(g_hInternet,
-            L"https://raw.githubusercontent.com/MoyeeLZX/MCAdvancementsOnWin/refs/heads/main/repo/adv.json",
+        g_hUrl = InternetOpenUrl(g_hInternet, updateUrl.c_str(),
             NULL, 0, INTERNET_FLAG_RELOAD, 0);
 
         if (!g_hUrl) {
@@ -2895,6 +2857,12 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
                 RedrawWindow(hWnd, NULL, NULL, RDW_ERASE | RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_FRAME);
             }
         }
+        else if (wmId == IDM_SETTINGS_CHANGE_URL) {
+            INT_PTR result = DialogBox(hInst, MAKEINTRESOURCE(IDD_CHANGE_URL), hWnd, ChangeUrlDialogProc);
+            if (result == IDOK) {
+                DownloadAdvancementJson(hWnd);
+            }
+        }
         else if (wmId == IDM_SETTINGS_RELOAD) {
             if (g_pSettingsManager) {
                 g_pSettingsManager->LoadSettings();
@@ -3368,6 +3336,102 @@ INT_PTR CALLBACK about(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam)
             return (INT_PTR)TRUE;
         }
         break;
+    }
+    return (INT_PTR)FALSE;
+}
+
+// ===== 更改成就列表更新源 =====
+// 输入框预填当前更新源；「恢复默认值」等价于用默认链接执行一次「确定并更新」，
+// 两者都把链接写入 setting.config 并关闭对话框，由 WndProc 统一触发下载。
+INT_PTR CALLBACK ChangeUrlDialogProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam)
+{
+    UNREFERENCED_PARAMETER(lParam);
+
+    INT_PTR darkResult = 0;
+    if (HandleDialogDarkColor(hDlg, message, wParam, &darkResult)) {
+        return darkResult;
+    }
+    // 可编辑输入框在深色模式下走 WM_CTLCOLOREDIT（只读的才走 WM_CTLCOLORSTATIC），
+    // HandleDialogDarkColor 不处理它，不补这段的话输入框会是白底黑字。
+    if (message == WM_CTLCOLOREDIT && IsDarkModeEnabled()) {
+        HDC hdc = (HDC)wParam;
+        SetTextColor(hdc, DARK_COLOR_TEXT);
+        SetBkColor(hdc, DARK_COLOR_BG);
+        return (INT_PTR)g_hDarkBgBrush;
+    }
+    if (message == WM_DRAWITEM && HandleDarkOwnerDraw(message, wParam, lParam, &darkResult)) {
+        return darkResult;
+    }
+
+    switch (message)
+    {
+    case WM_INITDIALOG: {
+        ApplyDarkWindowFrame(hDlg, IsDarkModeEnabled());
+        SetDialogAppIcon(hDlg);
+        MakeDarkOwnerDrawButton(hDlg, IDOK);
+        MakeDarkOwnerDrawButton(hDlg, IDCANCEL);
+        MakeDarkOwnerDrawButton(hDlg, IDC_URL_RESET);
+
+        HWND hEdit = GetDlgItem(hDlg, IDC_URL_EDIT);
+        SendMessage(hEdit, EM_LIMITTEXT, 2048, 0);
+        std::wstring currentUrl = g_pSettingsManager
+            ? g_pSettingsManager->GetUpdateUrl() : DEFAULT_ADV_UPDATE_URL;
+        SetWindowText(hEdit, currentUrl.c_str());
+
+        // 居中于主窗口
+        if (g_hMainWnd && IsWindow(g_hMainWnd)) {
+            RECT rcOwner, rcDlg;
+            if (GetWindowRect(g_hMainWnd, &rcOwner) && GetWindowRect(hDlg, &rcDlg)) {
+                int x = rcOwner.left + ((rcOwner.right - rcOwner.left) - (rcDlg.right - rcDlg.left)) / 2;
+                int y = rcOwner.top + ((rcOwner.bottom - rcOwner.top) - (rcDlg.bottom - rcDlg.top)) / 2;
+                SetWindowPos(hDlg, NULL, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+            }
+        }
+
+        SendMessage(hDlg, WM_NEXTDLGCTL, (WPARAM)hEdit, TRUE);
+        SendMessage(hEdit, EM_SETSEL, 0, -1);
+        return (INT_PTR)FALSE;
+    }
+
+    case WM_COMMAND: {
+        int id = LOWORD(wParam);
+        if (id == IDCANCEL) {
+            EndDialog(hDlg, IDCANCEL);
+            return (INT_PTR)TRUE;
+        }
+        else if (id == IDC_URL_RESET) {
+            // 用内置默认链接保存并关闭，由 WndProc 触发下载（不下载的话无法单独生效）
+            if (g_pSettingsManager) {
+                g_pSettingsManager->SetUpdateUrl(DEFAULT_ADV_UPDATE_URL);
+                g_pSettingsManager->SaveSettings();
+            }
+            EndDialog(hDlg, IDOK);
+            return (INT_PTR)TRUE;
+        }
+        else if (id == IDOK) {
+            HWND hEdit = GetDlgItem(hDlg, IDC_URL_EDIT);
+            int len = GetWindowTextLength(hEdit);
+            std::vector<wchar_t> buf(len + 1, L'\0');
+            GetWindowText(hEdit, buf.data(), (int)buf.size());
+            std::wstring url = Trim(buf.data());
+            if (url.empty()) {
+                ShowMessageDialog(hDlg, L"更新源链接不能为空！", L"输入有误", MB_ICONWARNING | MB_OK);
+                SetFocus(hEdit);
+                return (INT_PTR)TRUE;
+            }
+            if (g_pSettingsManager) {
+                g_pSettingsManager->SetUpdateUrl(url);
+                g_pSettingsManager->SaveSettings();
+            }
+            EndDialog(hDlg, IDOK);
+            return (INT_PTR)TRUE;
+        }
+        break;
+    }
+
+    case WM_CLOSE:
+        EndDialog(hDlg, IDCANCEL);
+        return (INT_PTR)TRUE;
     }
     return (INT_PTR)FALSE;
 }
